@@ -1,0 +1,103 @@
+---
+title: "Phân tích nhiệt độ theo mùa"
+output: html_document
+date: "2025-05-03"
+---
+
+```{r}
+# Cài đặt các gói cần thiết
+install.packages("forecast")
+install.packages("tseries")
+install.packages("ggplot2")
+install.packages("readr")
+```
+
+```{r}
+# Đọc dữ liệu
+library(readr)
+library(tseries)
+library(forecast)
+library(dplyr)
+data <- read_csv("catfish.csv")
+head(data)
+
+str(data)
+```
+
+```{r}
+# Chuyển cột Date thành định dạng Date nếu cần
+data$Date <- as.Date(data$Date)
+
+# Sắp xếp theo thời gian
+data <- data[order(data$Date), ]
+
+# Giả sử chu kỳ là tháng (12 tháng/năm), tạo chuỗi thời gian
+ts_data <- ts(data$Total, frequency = 12, start = c(year(min(data$Date)), month(min(data$Date))))
+
+# Vẽ chuỗi thời gian
+autoplot(ts_data) + ggtitle("Chuỗi thời gian gốc")
+
+
+```
+
+```{r}
+adf.test(ts_data)  # Kiểm tra ADF (Augmented Dickey-Fuller Test)
+
+```
+
+```{r}
+acf(ts_data)
+pacf(ts_data)
+
+
+```
+
+```{r}
+ts_diff <- diff(ts_data)
+adf.test(ts_diff)
+autoplot(ts_diff)
+```
+```{r}
+
+
+```
+
+```{r}
+acf(ts_diff1, main = "ACF sau sai phân bậc 1")
+pacf(ts_diff1, main = "PACF sau sai phân bậc 1")
+
+```
+
+```{r}
+model <- auto.arima(ts_data, seasonal = TRUE)
+summary(model)
+```
+
+```{r}
+checkresiduals(model)
+```
+
+```{r}
+forecast_result <- forecast(model, h = 12)  # Dự báo 12 tháng tới
+autoplot(forecast_result)
+
+```
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

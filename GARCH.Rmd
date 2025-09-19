@@ -1,0 +1,68 @@
+---
+title: "Dự báo log-return ETH bằng mô hình GARCH"
+output: html_document
+date: "2025-04-01"
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+```
+
+## 1. Chuẩn bị dữ liệu
+
+```{r}
+library(tidyverse)
+library(lubridate)
+library(rugarch)
+
+# Đọc dữ liệu
+data <- read.csv("ETH_USD_daily_data.csv")
+
+# Chuyển cột Date thành kiểu ngày tháng
+data$Date <- as.Date(data$Date, format="%Y-%m-%d")
+
+# Lọc dữ liệu cho năm 2020
+data_2020 <- data %>% filter(year(Date) == 2020)
+
+# Lấy giá đóng cửa
+close_price <- data_2020$Close
+
+# Tính log-return
+log_return <- diff(log(close_price))
+log_return <- na.omit(log_return)
+
+# Vẽ log-return
+plot(log_return, type = "l", main = "Log-return ETH năm 2020", ylab = "Log-return", xlab = "Thời gian")
+```
+
+## 2. Mô hình GARCH(1,1)
+
+```{r}
+# Định nghĩa mô hình GARCH(1,1)
+garch_spec <- ugarchspec(
+  variance.model = list(model = "sGARCH", garchOrder = c(1, 1)),
+  mean.model = list(armaOrder = c(1, 1), include.mean = TRUE),
+  distribution.model = "norm"
+)
+
+# Huấn luyện mô hình GARCH
+garch_fit <- ugarchfit(spec = garch_spec, data = log_return)
+
+# Hiển thị kết quả
+show(garch_fit)
+```
+
+## 3. Dự báo log-return với GARCH
+
+```{r}
+# Dự báo 10 bước tiếp theo
+garch_forecast <- ugarchforecast(garch_fit, n.ahead = 10)
+
+# Hiển thị dự báo
+garch_forecast@forecast$seriesFor
+garch_forecast@forecast$sigmaFor
+
+# Vẽ biểu đồ dự báo
+plot(garch_forecast, which = 1)  # Mean forecast
+plot(garch_forecast, which = 2)  # Volatility forecast
+```

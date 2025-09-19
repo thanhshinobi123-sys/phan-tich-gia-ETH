@@ -1,0 +1,116 @@
+---
+title: "temp"
+output: html_document
+date: "2025-04-01"
+---
+
+```{r}
+# Tải các thư viện cần thiết
+library(tidyverse)
+library(lubridate)
+library(tseries)
+library(forecast)
+
+# Tải dữ liệu từ file CSV
+data <- read.csv("ETH_USD_daily_data.csv")
+
+# Chuyển cột Date thành kiểu ngày tháng
+data$Date <- as.Date(data$Date, format="%Y-%m-%d")
+
+# Lọc dữ liệu cho năm 2020
+data_2020 <- data %>% filter(year(Date) == 2020)
+
+# Chuyển giá đóng cửa ('Close') thành chuỗi thời gian
+ts_data_2020 <- ts(data_2020$Close, start = c(2020, 1), frequency = 365)
+
+data
+
+```
+
+
+```{r}
+# Áp dụng phép biến đổi logarithm để giảm độ biến động
+log_ts_data_2020 <- log(ts_data_2020)
+
+# Vẽ đồ thị chuỗi thời gian gốc sau khi biến đổi log
+plot(log_ts_data_2020, main = "Log-Transformed ETH Closing Price in 2020"
+     , ylab = "Log Price (USD)", xlab = "Days")
+
+```
+
+```{r}
+# Kiểm tra tính dừng bằng phép kiểm tra Augmented Dickey-Fuller trên chuỗi log
+adf_test_0 <- adf.test(log_ts_data_2020)
+print(adf_test_0)
+
+```
+
+
+```{r}
+# Thực hiện sai phân bậc 1 trên chuỗi log
+diff_log_ts_2020 <- diff(log_ts_data_2020, differences = 1)
+
+# Vẽ đồ thị chuỗi sai phân bậc 1
+plot(diff_log_ts_2020, main = "Differenced Log-Transformed ETH Closing Price (1st Difference)", ylab = "Differenced Log Price", xlab = "Days")
+
+# Kiểm tra tính dừng bằng phép kiểm tra Augmented Dickey-Fuller trên chuỗi sai phân bậc 1
+adf_test_1 <- adf.test(diff_log_ts_2020)
+print(adf_test_1)
+
+# Vẽ ACF và PACF sau khi sai phân bậc 1
+acf(diff_log_ts_2020, main="ACF of Differenced Log-Transformed Data (1st Diff)")
+pacf(diff_log_ts_2020, main="PACF of Differenced Log-Transformed Data (1st Diff)")
+
+```
+
+
+```{r}
+# Thực hiện sai phân bậc 2 trên chuỗi log
+diff_log_ts_2020_2 <- diff(diff_log_ts_2020, differences = 1)
+
+# Vẽ đồ thị chuỗi sai phân bậc 2
+plot(diff_log_ts_2020_2, main = "Differenced Log-Transformed ETH Closing Price (2nd Difference)", ylab = "Differenced Log Price", xlab = "Days")
+
+# Kiểm tra tính dừng bằng phép kiểm tra Augmented Dickey-Fuller trên chuỗi sai phân bậc 2
+adf_test_2 <- adf.test(diff_log_ts_2020_2)
+print(adf_test_2)
+
+# Vẽ ACF và PACF sau khi sai phân bậc 2
+acf(diff_log_ts_2020_2, main="ACF of Differenced Log-Transformed Data (2nd Diff)")
+pacf(diff_log_ts_2020_2, main="PACF of Differenced Log-Transformed Data (2nd Diff)")
+
+```
+
+
+```{r}
+# Xây dựng mô hình ARIMA
+arima_011 <- arima(log_ts_data_2020, order = c(0,1,1))
+# Kiểm tra phần dư của mô hình
+checkresiduals(arima_011)
+# Kiểm tra phần dư bằng kiểm tra Ljung-Box
+Box.test(arima_011$residuals, type = "Ljung-Box")
+# Kiểm tra độ phân phối chuẩn của phần dư bằng kiểm tra Shapiro-Wilk
+shapiro.test(arima_011$residuals)
+# Vẽ histogram của phần dư
+hist(arima_011$residuals, main = "Residuals Histogram", xlab = "Residuals")
+# Vẽ đồ thị QQ plot của phần dư
+qqnorm(arima_011$residuals)
+qqline(arima_011$residuals)
+```
+
+
+```{r}
+# Dự báo giá trong 30 ngày tới
+forecast_best <- forecast(arima_011, h = 30)
+
+# Vẽ đồ thị dự báo
+plot(forecast_best, main = "ETH Price Forecast for 30 Days (2020)", ylab = "Price (USD)", xlab = "Days")
+
+```
+
+
+
+
+
+
+
